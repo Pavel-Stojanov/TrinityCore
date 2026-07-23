@@ -80,6 +80,8 @@ enum DemonHunterSpells
     SPELL_DH_DARKGLARE_BOON                        = 389708,
     SPELL_DH_DARKGLARE_BOON_ENERGIZE               = 391345,
     SPELL_DH_DARKNESS_ABSORB                       = 209426,
+    SPELL_DH_DEFLECTING_DANCE                      = 427776,
+    SPELL_DH_DEFLECTING_DANCE_ABSORB               = 427901,
     SPELL_DH_DEFLECTING_SPIKES                     = 321028,
     SPELL_DH_DEMON_BLADES_DMG                      = 203796,
     SPELL_DH_DEMON_MUZZLE_PROC                     = 394933,
@@ -886,6 +888,61 @@ struct areatrigger_dh_darkness : AreaTriggerAI
 
 private:
     SpellInfo const* _absorbAuraInfo;
+};
+
+// Called by 188499 - Blade Dance and 210152 - Death Sweep
+class spell_dh_deflecting_dance : public SpellScript
+{
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_DH_DEFLECTING_DANCE_ABSORB });
+    }
+
+    bool Load() override
+    {
+        return GetCaster()->HasAura(SPELL_DH_DEFLECTING_DANCE);
+    }
+
+    void HandleAbsorb() const
+    {
+        Unit* caster = GetCaster();
+        caster->CastSpell(caster, SPELL_DH_DEFLECTING_DANCE_ABSORB, CastSpellExtraArgsInit{
+            .TriggerFlags = TRIGGERED_IGNORE_CAST_IN_PROGRESS | TRIGGERED_DONT_REPORT_CAST_ERROR,
+            .TriggeringSpell = GetSpell()
+        });
+    }
+
+    void Register() override
+    {
+        AfterCast += SpellCastFn(spell_dh_deflecting_dance::HandleAbsorb);
+    }
+};
+
+// 427901 - Deflecting Dance
+class spell_dh_deflecting_dance_absorb : public AuraScript
+{
+    bool Validate(SpellInfo const* spellInfo) override
+    {
+        return ValidateSpellEffect({ { SPELL_DH_DEFLECTING_DANCE, EFFECT_0 }, { spellInfo->Id, EFFECT_0 } });
+    }
+
+    void CalculateAmount(AuraEffect const* /*aurEff*/, SpellEffectValue& amount, bool& canBeRecalculated)
+    {
+        // absorb is a fixed percentage of the caster's maximum health and can never crit
+        canBeRecalculated = false;
+
+        Unit* caster = GetCaster();
+        if (!caster)
+            return;
+
+        if (AuraEffect const* deflectingDance = caster->GetAuraEffect(SPELL_DH_DEFLECTING_DANCE, EFFECT_0))
+            amount = caster->CountPctFromMaxHealth(deflectingDance->GetAmount());
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dh_deflecting_dance_absorb::CalculateAmount, EFFECT_0, SPELL_AURA_SCHOOL_ABSORB);
+    }
 };
 
 // 203819 - Demon Spikes
@@ -2811,6 +2868,8 @@ void AddSC_demon_hunter_spell_scripts()
     RegisterSpellScript(spell_dh_cycle_of_hatred_talent);
     RegisterSpellScript(spell_dh_darkglare_boon);
     RegisterSpellScript(spell_dh_darkness);
+    RegisterSpellScript(spell_dh_deflecting_dance);
+    RegisterSpellScript(spell_dh_deflecting_dance_absorb);
     RegisterSpellScript(spell_dh_deflecting_spikes);
     RegisterSpellScript(spell_dh_demon_muzzle);
     RegisterSpellScriptWithArgs(spell_dh_demonic, "spell_dh_demonic_havoc", SPELL_DH_METAMORPHOSIS_TRANSFORM);
