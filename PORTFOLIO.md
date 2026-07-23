@@ -59,6 +59,20 @@ Huo's Flame gameobject (209800), both matching the quest POI. The fix adds the
 activating the flame. Retail's gradual flame growth over the channel's 750ms ticks
 needs sniff data and is documented as a simplification.
 
+## Spell fix from a live Firestorm QA report: Deflecting Dance can crit
+
+`src/server/scripts/Spells/spell_dh.cpp` + `sql/updates/pending_db_world/2026_07_23_03_world.sql`
+
+A Firestorm QA card reported the Demon Hunter talent Deflecting Dance (427776) absorbing
+more than 15% of max health when the wearer crits — retail reference in the report:
+18.1m max hp × 0.15 = 2.715m, never more. TrinityCore master had no script for the
+talent at all (the talent is a server-side dummy aura holding the 15 value), so this
+implements it: Blade Dance / Death Sweep apply the absorb (427901) when the talent is
+known, and the absorb amount is computed in `DoEffectCalcAmount` as
+`CountPctFromMaxHealth(talent effect value)` and flagged non-recalculable — a
+deterministic derivation from max health that structurally cannot be affected by crit
+rolls, which is the property the QA report demands.
+
 ## Tooling
 
 - **WowPacketParser** built from source (.NET 10, 26 projects) and runs locally;
