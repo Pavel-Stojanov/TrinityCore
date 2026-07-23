@@ -199,7 +199,7 @@ struct boss_ulgrax_the_devourer : public BossAI
                 if (_juggernautChargesDone < MAX_JUGGERNAUT_CHARGES)
                     events.ScheduleEvent(EVENT_JUGGERNAUT_CHARGE, 1500ms);
                 else
-                    me->GetMotionMaster()->MoveJump(UlgraxStartCombatPosition, 20.0f, 15.0f, POINT_HULKING_CRASH);
+                    me->GetMotionMaster()->MoveJump(POINT_HULKING_CRASH, UlgraxStartCombatPosition, 20.0f);
                 break;
             }
             case POINT_HULKING_CRASH:
@@ -309,7 +309,7 @@ struct boss_ulgrax_the_devourer : public BossAI
                     if (Unit* target = SelectTarget(SelectTargetMethod::Random, 0, 100.0f, true))
                         me->GetMotionMaster()->MoveCharge(target->GetPositionX(), target->GetPositionY(), target->GetPositionZ(), 42.0f, POINT_JUGGERNAUT_CHARGE);
                     else
-                        me->GetMotionMaster()->MoveJump(UlgraxStartCombatPosition, 20.0f, 15.0f, POINT_HULKING_CRASH);
+                        me->GetMotionMaster()->MoveJump(POINT_HULKING_CRASH, UlgraxStartCombatPosition, 20.0f);
                     break;
                 }
                 case EVENT_RAVENOUS_SPAWN_WAVE:
