@@ -43,6 +43,27 @@ Heart of Azeroth chain) are missing from TDB. The fix adds the two missing relat
 the Horde-side herald (154465) has no spawn in TDB and needs sniff data, so it is
 documented but not guessed at.
 
+## SmartAI + spell-target fix: "Huo, the Spirit of Fire" (29422)
+
+`sql/updates/pending_db_world/2026_07_23_02_world.sql` — diagnosis of upstream issue
+[TrinityCore#30630](https://github.com/TrinityCore/TrinityCore/issues/30630): using the
+quest item Huo's Offerings did nothing.
+
+Traced end-to-end across three data sources: the item's on-use spell is Fan the Flames
+(102522), found via `ItemXItemEffect`/`ItemEffect` in the client DB2 data (wago.tools);
+its dummy effect uses `TARGET_UNIT_NEARBY_ENTRY` (`SpellEffect` implicit target 38) but
+TDB has no implicit-target condition and no script on the receiving end; the quest
+objective requires monster credit for Huo (54787), spawned at the shrine beside the
+Huo's Flame gameobject (209800), both matching the quest POI. The fix adds the
+`conditions` row routing the effect at Huo and a SmartAI script granting the credit and
+activating the flame. Retail's gradual flame growth over the channel's 750ms ticks
+needs sniff data and is documented as a simplification.
+
+## Tooling
+
+- **WowPacketParser** built from source (.NET 10, 26 projects) and runs locally;
+  next step is parsing retail sniffs to replace the approximations noted below.
+
 ### Known simplifications (and what closing them would take)
 
 - The retail viscera pickup-and-carry feeding mechanic is simplified to
