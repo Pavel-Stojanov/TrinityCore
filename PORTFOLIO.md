@@ -29,6 +29,20 @@ Full two-phase encounter implementation on top of the upstream intro skeleton:
   `CastSpellExtraArgsInit` for triggered casts, `BossAI` encounter framing.
 - Compilation is verified by this fork's GitHub Actions CI (Linux, macOS, Windows).
 
+## World database: quest fix for "A Dying World" (53028)
+
+`sql/updates/pending_db_world/2026_07_23_01_world.sql` — diagnosis of upstream issue
+[TrinityCore#31712](https://github.com/TrinityCore/TrinityCore/issues/31712): the quest
+could neither be accepted nor turned in.
+
+Traced against the full TDB 1200.26021 world dump: the quest template, the ender
+(Magni Bronzebeard 130216) and the starter (Earthen Guardian 154464) all exist and are
+spawned at positions that match the quest's `quest_poi_points` rows exactly — but the
+`creature_queststarter` / `creature_questender` relations for the quest (and its whole
+Heart of Azeroth chain) are missing from TDB. The fix adds the two missing relation rows;
+the Horde-side herald (154465) has no spawn in TDB and needs sniff data, so it is
+documented but not guessed at.
+
 ### Known simplifications (and what closing them would take)
 
 - The retail viscera pickup-and-carry feeding mechanic is simplified to
